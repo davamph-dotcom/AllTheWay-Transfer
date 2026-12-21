@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primo piano adaptive icon: artwork fornito da Davide (due smartphone con
+     freccia di trasferimento luminosa), a tutto campo nel layer 108dp.
+     La maschera del launcher ritaglia solo il fondo blu notte esterno,
+     lasciando la piastrella centrale interamente visibile. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/ic_launcher_artwork" />
+    </item>
+</layer-list>

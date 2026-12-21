@@ -1,0 +1,27 @@
+All the Way Transfer include, senza modifiche, l'APK ufficiale di Shizuku
+versione 13.6.0.r1086.2650830c (versionCode 1086), per consentire
+l'installazione offline quando Play Store/internet non sono disponibili.
+
+Shizuku è sviluppato da RikkaApps (Xingchen & Rikka) ed è distribuito con
+licenza Apache License 2.0.
+Sorgente e release ufficiali: https://github.com/RikkaApps/Shizuku
+File incluso: app/src/main/assets/shizuku/shizuku.apk
+SHA-256 del file: 6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f
+SHA-256 del certificato firmatario (CN=Rikka):
+268b5590e868fb08bae7e0ac413564cd1ff88f5ccff74af9dbd0dc918e30db30
+Testo integrale della licenza: app/src/main/assets/shizuku/LICENSE-Apache-2.0.txt
+
+All the Way Transfer rimanda, senza includerne il binario, a Morphe Manager
+(MorpheApp/morphe-manager, licenza GPL-3.0) per la sezione "Cose utili":
+l'APK ufficiale pesa circa 48 MB, quindi viene scaricato dalla release
+ufficiale GitHub https://github.com/MorpheApp/morphe-manager/releases
+o dal sito https://morphe.software . Nessun APK Morphe, YouTube, YouTube
+Music o Gboard (originale o patchato) è incluso in questo pacchetto.
+
+All the Way Transfer rimanda inoltre, senza includerne il binario, a
+PixelBoard (Akshayykadam/PixelBoard), Gboard modificata non ufficiale con
+digitazione vocale Rambler e strumenti AI dei Pixel per telefoni non-Pixel:
+l'APK precompilato pesa circa 121 MB (arm64), quindi viene scaricato dalla
+release ufficiale GitHub
+https://github.com/Akshayykadam/PixelBoard/releases . Nessun APK PixelBoard
+è incluso in questo pacchetto.

@@ -1,0 +1,57 @@
+# --- Gradle / build output ---
+.gradle/
+**/build/
+build/
+
+# --- Kotlin ---
+.kotlin/
+
+# --- Android Studio / IDE ---
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+.navigation/
+
+# --- File generati / log ---
+*.log
+hs_err_pid*
+replay_pid*
+
+# --- APK e bundle compilati (vanno nelle GitHub Releases, non nel repo) ---
+*.apk
+*.aab
+*.ap_
+# Eccezione: Shizuku incluso offline negli assets serve al sorgente
+!app/src/main/assets/shizuku/shizuku.apk
+
+# --- Firma: MAI caricare keystore o credenziali ---
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+*.properties.local
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Build e cache
+app/build/
+outputs/
+benchmark-tmp/
+__pycache__/
+*.pyc
+
+# IDE e configurazione locale
+
+# Firma: mai pubblicare chiavi o credenziali
+*.p12
+
+# Pacchetti e modelli binari gestiti separatamente
+*.onnx
+*.arw
+*.dng
