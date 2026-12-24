@@ -214,6 +214,7 @@ fun AppearanceScreen(
         }
         localMessage?.let { Text(it, fontWeight = FontWeight.Bold) }
         SuiteAppsCard(showMessage)
+        SuiteUpdateCard(showMessage)
         ShareAppCard(showMessage)
         InfoCard()
         LogCard(showMessage)

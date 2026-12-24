@@ -1,0 +1,10 @@
+{
+  "package": "com.davide.allthewaytransfer",
+  "versionCode": 21,
+  "versionName": "1.10.4",
+  "apkUrl": "https://github.com/davamph-dotcom/AllTheWay-Transfer/releases/latest/download/AllTheWay-Transfer.apk",
+  "sha256": "22ed1b2c3a6e5ab6d65027c0ae0b88b5c02c7d2fc7cc88a2947a29b912f305a8",
+  "sizeBytes": 15768952,
+  "changelog": "Ultima Release pubblicata: v1.10.4. La versione con Aggiornamenti OTA si installa una volta a mano; le successive arriveranno da qui dopo la pubblicazione dell'asset Release.",
+  "available": true
+}
