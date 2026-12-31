@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.11.2] - 2026-12-31
+
+- Pannello rapido: pressione lunga sull'ingranaggio flottante apre tema Chiaro/Scuro/Sistema, animazioni on/off + Morbido/Fluido/Vivace e i 4 sfondi con anteprima, con effetto immediato restando sulla sezione corrente; chiusura con tocco fuori, trascino in giù o Indietro, pulsante "Apri Aspetto completo", suggerimento una tantum. Tocco singolo invariato verso Aspetto; trasferimenti e invio a TV Box senza app intatti.
+
 ## [1.11.1] - 2026-12-31
 
 - Fix regressione SuiteMotion all'apertura: la prima schermata nasce assestata invece che spostata a destra e tagliata fuori schermo; animazioni al cambio sezione invariate. Test di regressione aggiunto.

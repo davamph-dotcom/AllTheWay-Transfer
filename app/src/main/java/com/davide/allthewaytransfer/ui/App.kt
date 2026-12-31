@@ -29,6 +29,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -75,6 +77,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Sms
@@ -94,6 +97,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -714,6 +718,7 @@ private fun UsefulThingsCard(ctx: Context, message: (String) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun App() {
     val ctx = LocalContext.current
@@ -758,6 +763,14 @@ fun App() {
     // basso destra come TrascriviLibera/GuidedDebloat. Ricorda la modalità.
     var mode by rememberSaveable { mutableStateOf("home") }
     var showAppearance by rememberSaveable { mutableStateOf(false) }
+    // Pannello rapido (v1.11.2): pressione lunga sull'ingranaggio.
+    var showQuickPanel by remember { mutableStateOf(false) }
+    var quickHintSeen by remember {
+        mutableStateOf(appearancePrefs.getBoolean(QuickPanelLogic.HINT_KEY, false)) }
+    fun dismissQuickHint() {
+        quickHintSeen = true
+        appearancePrefs.edit().putBoolean(QuickPanelLogic.HINT_KEY, true).apply()
+    }
     var appearanceFrom by rememberSaveable { mutableStateOf("home") }
     var showExit by remember { mutableStateOf(false) }
     var suiteMessage by remember { mutableStateOf<String?>(null) }
@@ -788,6 +801,8 @@ fun App() {
         // chiede conferma uscita, con avviso se un trasferimento è in corso.
         BackHandler {
             when {
+                // Indietro chiude solo il pannello rapido, sezione intatta.
+                showQuickPanel -> showQuickPanel = false
                 showExit -> { AppLog.info("Back", "Chiudo conferma uscita"); showExit = false }
                 showAppearance -> {
                     AppLog.info("Back", "Aspetto -> ${modeNames[appearanceFrom]}")
@@ -950,17 +965,29 @@ fun App() {
                     androidx.compose.foundation.interaction.MutableInteractionSource()
                 }
                 Surface(
-                    onClick = {
-                        appearanceFrom = mode; showAppearance = true
-                        AppLog.info("Aspetto", "Aperto da ingranaggio (da ${modeNames[mode]})")
-                    },
                     modifier = Modifier.align(Alignment.BottomEnd)
                         .padding(WindowInsets.systemBars.asPaddingValues())
                         .padding(end = 18.dp, bottom = 24.dp)
                         .size(64.dp)
                         // SuiteMotion: pressione a molla, posizione invariata.
-                        .suitePressScale(gearInteraction, small = true),
-                    interactionSource = gearInteraction,
+                        .suitePressScale(gearInteraction, small = true)
+                        .clip(RoundedCornerShape(22.dp))
+                        // Tocco singolo: Aspetto (invariato). Pressione
+                        // lunga: pannello rapido sulla sezione corrente.
+                        .combinedClickable(
+                            interactionSource = gearInteraction,
+                            indication = ripple(),
+                            onClick = {
+                                appearanceFrom = mode; showAppearance = true
+                                AppLog.info("Aspetto", "Aperto da ingranaggio (da ${modeNames[mode]})")
+                            },
+                            onLongClick = {
+                                dismissQuickHint()
+                                showQuickPanel = true
+                                AppLog.info("Aspetto", "Pannello rapido da ingranaggio (da ${modeNames[mode]})")
+                            },
+                            onLongClickLabel = "Apri pannello rapido",
+                        ),
                     shape = RoundedCornerShape(22.dp),
                     color = gearSurface,
                     contentColor = if (gearSurface.luminance() > 0.45f)
@@ -976,6 +1003,63 @@ fun App() {
                     }
                 }
             }
+            // Suggerimento una tantum sopra l'ingranaggio.
+            if (!compact && !showAppearance && !showQuickPanel &&
+                QuickPanelLogic.shouldShowHint(quickHintSeen)) {
+                Row(
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(WindowInsets.systemBars.asPaddingValues())
+                        .padding(end = 18.dp, bottom = 96.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme
+                            .surfaceContainerHigh.copy(alpha = 0.95f))
+                        .padding(start = 12.dp, end = 4.dp,
+                            top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Tieni premuto: pannello rapido",
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1, softWrap = false)
+                    SuiteIconButton(onClick = { dismissQuickHint() }) {
+                        Icon(Icons.Filled.Close,
+                            contentDescription = "Chiudi suggerimento",
+                            modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            // Pannello rapido sopra la sezione corrente: cambi immediati,
+            // trasferimento/TV Box e sezione intatti.
+            QuickPanelSheet(
+                visible = showQuickPanel && !showAppearance,
+                themeMode = themeMode,
+                onThemeMode = {
+                    themeMode = it
+                    appearancePrefs.edit().putString("theme_mode", it.name).apply()
+                },
+                motionEnabled = motionEnabled,
+                onMotionEnabled = {
+                    motionEnabled = it
+                    SuiteMotionPrefs.setEnabled(ctx, it)
+                    AppLog.info("Aspetto", "Animazioni interfaccia: $it")
+                },
+                motionStyle = motionStyle,
+                onMotionStyle = {
+                    motionStyle = it
+                    SuiteMotionPrefs.setStyle(ctx, it)
+                    AppLog.info("Aspetto", "Stile animazioni: ${it.label}")
+                },
+                background = background,
+                onBackground = {
+                    background = it
+                    appearancePrefs.edit().putString("background_style", it.name)
+                        .putBoolean("glass", it != BackgroundStyle.MINIMALE).apply()
+                },
+                onOpenAppearance = {
+                    showQuickPanel = false
+                    appearanceFrom = mode; showAppearance = true
+                },
+                onDismiss = { showQuickPanel = false },
+            )
         }
         }
     }
