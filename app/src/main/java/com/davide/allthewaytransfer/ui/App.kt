@@ -181,7 +181,8 @@ private fun GlassCard(
     content: @Composable () -> Unit,
 ) {
     Card(
-        modifier = modifier,
+        // SuiteMotion: espansione a molla quando il contenuto cambia.
+        modifier = modifier.suiteExpand(),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -302,8 +303,8 @@ private fun ShizukuDisclaimerCard(ctx: Context, message: (String) -> Unit) {
                         "le app split (base + tutte le parti) si installano automaticamente " +
                         "complete, senza Play Store né account Google. Vuoi farlo?")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { setChoice("si") }, Modifier.weight(1f)) { Text("Sì, guidami") }
-                        OutlinedButton(onClick = { setChoice("no") }, Modifier.weight(1f)) { Text("No") }
+                        SuiteButton(onClick = { setChoice("si") }, Modifier.weight(1f)) { Text("Sì, guidami") }
+                        SuiteOutlinedButton(onClick = { setChoice("no") }, Modifier.weight(1f)) { Text("No") }
                     }
                 }
                 "si" -> {
@@ -327,7 +328,7 @@ private fun ShizukuDisclaimerCard(ctx: Context, message: (String) -> Unit) {
                         style = MaterialTheme.typography.bodySmall)
                     if (installedCode == null ||
                         installedCode < ShizukuManager.BUNDLED_VERSION_CODE) {
-                        Button(onClick = {
+                        SuiteButton(onClick = {
                             if (ShizukuManager.installBundled(ctx))
                                 message("Conferma l'installazione di Shizuku: Android può " +
                                     "mostrare un avviso Play Protect, è normale per un'app " +
@@ -347,27 +348,27 @@ private fun ShizukuDisclaimerCard(ctx: Context, message: (String) -> Unit) {
                             style = MaterialTheme.typography.bodySmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
+                        SuiteOutlinedButton(onClick = {
                             openUrl(ctx, "market://details?id=${ShizukuManager.SHIZUKU_PKG}")
                         }, Modifier.weight(1f)) { Text("Shizuku Play Store") }
-                        OutlinedButton(onClick = {
+                        SuiteOutlinedButton(onClick = {
                             openUrl(ctx, "https://github.com/RikkaApps/Shizuku/releases")
                         }, Modifier.weight(1f)) { Text("Shizuku GitHub") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
+                        SuiteOutlinedButton(onClick = {
                             val launch = ctx.packageManager.getLaunchIntentForPackage(ShizukuManager.SHIZUKU_PKG)
                             if (launch != null) runCatching { ctx.startActivity(launch) }
                             else message("Shizuku non installato: installalo dai pulsanti qui sopra")
                         }, Modifier.weight(1f)) { Text("Apri Shizuku") }
-                        OutlinedButton(onClick = {
+                        SuiteOutlinedButton(onClick = {
                             if (!ShizukuManager.requestPermission())
                                 message("Permesso Shizuku da concedere dentro l'app Shizuku")
                         }, Modifier.weight(1f)) { Text("Concedi permesso") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { ShizukuManager.refresh() }, Modifier.weight(1f)) { Text("Verifica") }
-                        TextButton(onClick = { setChoice("no") }, Modifier.weight(1f)) {
+                        SuiteButton(onClick = { ShizukuManager.refresh() }, Modifier.weight(1f)) { Text("Verifica") }
+                        SuiteTextButton(onClick = { setChoice("no") }, Modifier.weight(1f)) {
                             Text("Non voglio Shizuku")
                         }
                     }
@@ -380,7 +381,7 @@ private fun ShizukuDisclaimerCard(ctx: Context, message: (String) -> Unit) {
                         "Play Store e senza account Google (Android chiederà conferma). " +
                         "L'elenco con link al Play Store viene creato solo per le app che " +
                         "non si riescono a installare o incompatibili.")
-                    TextButton(onClick = { setChoice("si") }) {
+                    SuiteTextButton(onClick = { setChoice("si") }) {
                         Text("Cambia idea: voglio l'installazione automatica")
                     }
                 }
@@ -430,7 +431,7 @@ private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (Str
                     "l'AdBlock durante il trasferimento e riattivalo dopo.",
                     style = MaterialTheme.typography.bodySmall)
             }
-            Button(
+            SuiteButton(
                 onClick = {
                     if (vpnRunning) {
                         ctx.startService(Intent(ctx, AdBlockVpnService::class.java)
@@ -494,14 +495,14 @@ private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (Str
                 label = { Text("Dominio personalizzato, es. ads.example.com") },
                 singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
+                SuiteButton(onClick = {
                     if (customDomain.isNotBlank()) {
                         AdBlockFilters.addCustomBlocked(ctx, customDomain)
                         customBlocked = AdBlockFilters.customBlocked(ctx)
                         customDomain = ""
                     }
                 }, Modifier.weight(1f)) { Text("Blocca dominio") }
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     if (customDomain.isNotBlank()) {
                         AdBlockFilters.addCustomAllowed(ctx, customDomain)
                         customAllowed = AdBlockFilters.customAllowed(ctx)
@@ -517,7 +518,7 @@ private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (Str
                 customBlocked.sorted().forEach { d ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(d, Modifier.weight(1f), fontSize = 13.sp)
-                        IconButton(onClick = {
+                        SuiteIconButton(onClick = {
                             AdBlockFilters.removeCustomBlocked(ctx, d)
                             customBlocked = AdBlockFilters.customBlocked(ctx)
                         }) { Icon(Icons.Filled.Delete, "Rimuovi filtro") }
@@ -529,7 +530,7 @@ private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (Str
                 customAllowed.sorted().forEach { d ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(d, Modifier.weight(1f), fontSize = 13.sp)
-                        IconButton(onClick = {
+                        SuiteIconButton(onClick = {
                             AdBlockFilters.removeCustomAllowed(ctx, d)
                             customAllowed = AdBlockFilters.customAllowed(ctx)
                         }) { Icon(Icons.Filled.Delete, "Rimuovi eccezione") }
@@ -542,13 +543,13 @@ private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (Str
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Alternative senza VPN integrata", style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = {
+            SuiteOutlinedButton(onClick = {
                 openUrl(ctx, "https://github.com/AdAway/AdAway/releases")
             }, Modifier.fillMaxWidth()) { Text("Scarica AdAway (GitHub ufficiale)") }
-            OutlinedButton(onClick = {
+            SuiteOutlinedButton(onClick = {
                 openUrl(ctx, "https://f-droid.org/packages/org.adaway/")
             }, Modifier.fillMaxWidth()) { Text("AdAway su F-Droid") }
-            OutlinedButton(onClick = {
+            SuiteOutlinedButton(onClick = {
                 openUrl(ctx, "https://adguard-dns.io/it/public-dns.html")
             }, Modifier.fillMaxWidth()) { Text("AdGuard DNS pubblico") }
             Text("DNS privato di sistema (alternativa senza VPN): Impostazioni → " +
@@ -615,7 +616,7 @@ private fun UsefulThingsCard(ctx: Context, message: (String) -> Unit) {
                 Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             }
             Text(detail, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
+            SuiteOutlinedButton(
                 onClick = { (onButton ?: { openMorpheOrDownload() })() },
                 Modifier.fillMaxWidth(),
             ) {
@@ -623,7 +624,7 @@ private fun UsefulThingsCard(ctx: Context, message: (String) -> Unit) {
                     "Scarica Morphe ufficiale (circa 48 MB)")
             }
             if (secondaryText != null && onSecondary != null) {
-                OutlinedButton(onClick = onSecondary, Modifier.fillMaxWidth()) {
+                SuiteOutlinedButton(onClick = onSecondary, Modifier.fillMaxWidth()) {
                     Text(secondaryText)
                 }
             }
@@ -702,10 +703,10 @@ private fun UsefulThingsCard(ctx: Context, message: (String) -> Unit) {
                 "collegamenti ai progetti ufficiali Morphe e PixelBoard.",
                 style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     openUrl(ctx, "https://morphe.software")
                 }, Modifier.weight(1f)) { Text("Sito Morphe") }
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     openUrl(ctx, "https://github.com/MorpheApp/morphe-manager")
                 }, Modifier.weight(1f)) { Text("Morphe su GitHub") }
             }
@@ -745,6 +746,14 @@ fun App() {
     var animatedBackground by remember {
         mutableStateOf(appearancePrefs.getBoolean("animated_bg", true))
     }
+    // SuiteMotion: Fluido predefinito, chiavi motion_enabled/motion_style
+    // sulle stesse preferenze "appearance"; nessuna preferenza toccata.
+    var motionEnabled by remember {
+        mutableStateOf(SuiteMotionPrefs.isEnabled(ctx))
+    }
+    var motionStyle by remember {
+        mutableStateOf(SuiteMotionPrefs.style(ctx))
+    }
     // Suite v1.8: Aspetto fuori dalla navigazione, ingranaggio flottante
     // basso destra come TrascriviLibera/GuidedDebloat. Ricorda la modalità.
     var mode by rememberSaveable { mutableStateOf("home") }
@@ -753,6 +762,7 @@ fun App() {
     var showExit by remember { mutableStateOf(false) }
     var suiteMessage by remember { mutableStateOf<String?>(null) }
     val transferRunning by LocalTransfer.running.collectAsState()
+    val usbRunning by UsbTransfer.running.collectAsState()
     val modeNames = mapOf("home" to "Home", "invia" to "Passaggio completo · Invia",
         "ricevi" to "Passaggio completo · Ricevi", "file" to "Trasferimento file",
         "cavo" to "Cavo USB", "utility" to "Utility", "adblock" to "Utility")
@@ -805,7 +815,7 @@ fun App() {
                     else "Vuoi chiudere l'app?")
                 },
                 confirmButton = {
-                    TextButton(onClick = {
+                    SuiteTextButton(onClick = {
                         AppLog.info("Back", "Uscita confermata (trasferimento=$transferRunning)")
                         showExit = false
                         if (transferRunning) LocalTransfer.cancelDownload(true)
@@ -813,7 +823,7 @@ fun App() {
                     }) { Text("Esci") }
                 },
                 dismissButton = {
-                    TextButton(onClick = {
+                    SuiteTextButton(onClick = {
                         AppLog.info("Back", "Uscita annullata"); showExit = false
                     }) { Text("Annulla") }
                 },
@@ -828,24 +838,48 @@ fun App() {
                 title = { Text("Si è chiusa per un errore") },
                 text = { Text("Alla scorsa apertura l'app si è arrestata. Copia il log e invialo a Nino per la correzione.\n\n" + report.take(1200)) },
                 confirmButton = {
-                    TextButton(onClick = {
+                    SuiteTextButton(onClick = {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("All the Way Transfer crash", report))
                         suiteMessage = "Log errore copiato"
                     }) { Text("Copia log") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { CrashLog.clear(ctx); crashReport = null }) { Text("Chiudi") }
+                    SuiteTextButton(onClick = { CrashLog.clear(ctx); crashReport = null }) { Text("Chiudi") }
                 },
             )
         }
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        // SuiteMotion: preset/toggle da Aspetto, scala animazioni di
+        // sistema rispettata, token pre-riscaldati dopo il primo frame.
+        val motionOn = motionEnabled && rememberSystemAnimationsEnabled()
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            LocalSuiteMotionEnabled provides motionOn,
+            LocalSuiteMotionStyle provides motionStyle,
+        ) {
+        SuiteMotionWarmUp()
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compact = maxHeight < 480.dp || maxWidth < 340.dp
             // Sfondo suite dietro, mai intercetta i tocchi; animazione in
-            // pausa durante il trasferimento e in finestra piccola.
+            // pausa durante trasferimento (Wi-Fi o USB), con animazioni
+            // interfaccia spente e in finestra piccola: mai competere con
+            // progresso e operazioni.
             AppBackground(background, dark,
-                animate = animatedBackground && !transferRunning && !compact)
+                animate = animatedBackground && motionOn && !transferRunning &&
+                    !usbRunning && !compact)
+            // Transizione SuiteMotion tra modalità e Aspetto; ferma
+            // durante trasferimento Wi-Fi/USB, dove progresso e liste
+            // devono restare fermi e chiari su entrambi i telefoni.
+            CompositionLocalProvider(
+                LocalSuiteMotionEnabled provides
+                    (motionOn && !transferRunning && !usbRunning),
+            ) {
+            SuiteScreenTransition(
+                screenKey = if (showAppearance) 99 else when (mode) {
+                    "invia" -> 1; "ricevi" -> 2; "file" -> 3
+                    "cavo" -> 4; "utility", "adblock" -> 5; else -> 0
+                },
+            ) {
             if (showAppearance) {
                 AppearanceScreen(
                     background = background,
@@ -874,6 +908,18 @@ fun App() {
                         glassIntensity = it
                         appearancePrefs.edit().putFloat("glass_intensity", it).apply()
                     },
+                    motionEnabled = motionEnabled,
+                    onMotionEnabled = {
+                        motionEnabled = it
+                        SuiteMotionPrefs.setEnabled(ctx, it)
+                        AppLog.info("Aspetto", "Animazioni interfaccia: $it")
+                    },
+                    motionStyle = motionStyle,
+                    onMotionStyle = {
+                        motionStyle = it
+                        SuiteMotionPrefs.setStyle(ctx, it)
+                        AppLog.info("Aspetto", "Stile animazioni: ${it.label}")
+                    },
                     onBack = {
                         AppLog.info("Back", "Aspetto chiuso con Indietro -> ${modeNames[appearanceFrom]}")
                         showAppearance = false; mode = appearanceFrom
@@ -885,6 +931,8 @@ fun App() {
                     if (it != mode) AppLog.info("Nav", "${modeNames[mode]} -> ${modeNames[it]}")
                     mode = it
                 }, suiteMessage = suiteMessage)
+            }
+            }
             }
             // Ingranaggio flottante Aspetto (specifica definitiva suite,
             // TrascriviLibera v1.5): QUADRATO 64dp, angoli 22dp, foreground
@@ -898,6 +946,9 @@ fun App() {
                 val accent = if (palette == AppPalette.DYNAMIC) scheme.primary else palette.seed
                 val gearSurface = lerp(accent, scheme.surfaceContainerHighest, 0.22f)
                     .copy(alpha = 0.90f)
+                val gearInteraction = remember {
+                    androidx.compose.foundation.interaction.MutableInteractionSource()
+                }
                 Surface(
                     onClick = {
                         appearanceFrom = mode; showAppearance = true
@@ -906,7 +957,10 @@ fun App() {
                     modifier = Modifier.align(Alignment.BottomEnd)
                         .padding(WindowInsets.systemBars.asPaddingValues())
                         .padding(end = 18.dp, bottom = 24.dp)
-                        .size(64.dp),
+                        .size(64.dp)
+                        // SuiteMotion: pressione a molla, posizione invariata.
+                        .suitePressScale(gearInteraction, small = true),
+                    interactionSource = gearInteraction,
                     shape = RoundedCornerShape(22.dp),
                     color = gearSurface,
                     contentColor = if (gearSurface.luminance() > 0.45f)
@@ -1132,12 +1186,12 @@ private fun AppContent(
                 val selectedCategory = mode == id || (id == "invia" && mode == "ricevi") ||
                     (id == "utility" && mode == "adblock")
                 if (selectedCategory) {
-                    Button(onClick = { onModeChange(id) }) {
+                    SuiteButton(onClick = { onModeChange(id) }) {
                         Icon(icon, label, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                         Text(label, maxLines = 1, softWrap = false)
                     }
                 } else {
-                    OutlinedButton(onClick = { onModeChange(id) }) {
+                    SuiteOutlinedButton(onClick = { onModeChange(id) }) {
                         Icon(icon, label, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                         Text(label, maxLines = 1, softWrap = false)
                     }
@@ -1175,7 +1229,7 @@ private fun AppContent(
                                 if (usbDevice.adb) " · Debug USB sì" else " · Debug USB no"
                         }, style = MaterialTheme.typography.bodySmall)
                     }
-                    Button(onClick = {
+                    SuiteButton(onClick = {
                         onModeChange("cavo")
                         UsbTransfer.refreshDevices(ctx)
                         if (!usbRunningGlobal) UsbTransfer.importFromFirstDevice(ctx)
@@ -1204,7 +1258,7 @@ private fun AppContent(
                         Text(title, style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold)
                         Text(description, style = MaterialTheme.typography.bodySmall)
-                        Button(onClick = { onModeChange(id) }, Modifier.fillMaxWidth()) {
+                        SuiteButton(onClick = { onModeChange(id) }, Modifier.fillMaxWidth()) {
                             Text("Apri $title")
                         }
                     }
@@ -1220,13 +1274,13 @@ private fun AppContent(
                     )
                     modes.forEach { (id, label, icon) ->
                         if (mode == id) {
-                            Button(onClick = { onModeChange(id) },
+                            SuiteButton(onClick = { onModeChange(id) },
                                 Modifier.weight(1f).height(56.dp)) {
                                 Icon(icon, label, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp)); Text(label, maxLines = 1, softWrap = false)
                             }
                         } else {
-                            OutlinedButton(onClick = { onModeChange(id) },
+                            SuiteOutlinedButton(onClick = { onModeChange(id) },
                                 Modifier.weight(1f).height(56.dp)) {
                                 Icon(icon, label, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp)); Text(label, maxLines = 1, softWrap = false)
@@ -1247,7 +1301,7 @@ private fun AppContent(
                         "stessa rete non trova l'altro telefono, ferma l'AdBlock " +
                         "durante il trasferimento e riattivalo dopo.",
                         style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = {
+                    SuiteOutlinedButton(onClick = {
                         ctx.startService(Intent(ctx, AdBlockVpnService::class.java)
                             .setAction(AdBlockVpnService.ACTION_STOP))
                         message = "AdBlock disattivato per il trasferimento"
@@ -1352,7 +1406,7 @@ private fun AppContent(
                     Text(UsbTransfer.SHIZUKU_PC_COMMAND,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = {
+                    SuiteOutlinedButton(onClick = {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         cm?.setPrimaryClip(ClipData.newPlainText(
                             "Comando Shizuku", UsbTransfer.SHIZUKU_PC_COMMAND))
@@ -1361,9 +1415,9 @@ private fun AppContent(
                         Text("Copia comando per il PC")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { UsbTransfer.refreshDevices(ctx) },
+                        SuiteOutlinedButton(onClick = { UsbTransfer.refreshDevices(ctx) },
                             Modifier.weight(1f)) { Text("Cerca USB", maxLines = 1, softWrap = false) }
-                        Button(onClick = { UsbTransfer.importFromFirstDevice(ctx) },
+                        SuiteButton(onClick = { UsbTransfer.importFromFirstDevice(ctx) },
                             Modifier.weight(1f), enabled = !usbRunning) {
                             Text(if (usbRunning) "Importazione…" else "Importa via cavo", maxLines = 1, softWrap = false)
                         }
@@ -1390,7 +1444,7 @@ private fun AppContent(
                         ExpressiveProgress(usbProgress, usbProgressLabel)
                     }
                     if (usbRunning) {
-                        OutlinedButton(onClick = { UsbTransfer.cancel() },
+                        SuiteOutlinedButton(onClick = { UsbTransfer.cancel() },
                             Modifier.fillMaxWidth()) { Text("Interrompi importazione USB") }
                     }
                     usbStatus?.let { Text(it, fontWeight = FontWeight.Bold) }
@@ -1412,15 +1466,15 @@ private fun AppContent(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { requestDataPermissions() }, Modifier.weight(1f)) {
+                SuiteOutlinedButton(onClick = { requestDataPermissions() }, Modifier.weight(1f)) {
                     Text("Concedi permessi")
                 }
-                OutlinedButton(onClick = { rescan() }, Modifier.weight(1f)) {
+                SuiteOutlinedButton(onClick = { rescan() }, Modifier.weight(1f)) {
                     Text(if (scanning) "Scansione…" else "Aggiorna scansione")
                 }
             }
             if (!CategoryScanner.allFilesAccess()) {
-                OutlinedButton(onClick = { requestAllFilesAccess() }, Modifier.fillMaxWidth()) {
+                SuiteOutlinedButton(onClick = { requestAllFilesAccess() }, Modifier.fillMaxWidth()) {
                     Text("Accesso a tutti i file (WhatsApp e documenti completi)")
                 }
             }
@@ -1489,7 +1543,7 @@ private fun AppContent(
                     }
                 }
             }
-            Button(onClick = {
+            SuiteButton(onClick = {
                 if (selectedFiles.isEmpty()) {
                     message = "Nessun elemento selezionato da inviare"
                 } else {
@@ -1500,14 +1554,14 @@ private fun AppContent(
                 }
             }, Modifier.fillMaxWidth()) { Text("Prepara invio (stessa rete Wi-Fi)") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     if (nearbyPermissionOk()) {
                         LocalHotspot.start(ctx)
                         if (selectedFiles.isNotEmpty()) LocalTransfer.startSend(ctx, selectedFiles)
                         message = "Hotspot temporaneo in avvio: sul ricevente inquadra prima il QR 1, poi il QR 2"
                     }
                 }, Modifier.weight(1f)) { Text("Hotspot temporaneo") }
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     if (nearbyPermissionOk()) {
                         WifiDirect.init(ctx); WifiDirect.createGroup(WifiBand.AUTO)
                         if (selectedFiles.isNotEmpty()) LocalTransfer.startSend(ctx, selectedFiles)
@@ -1518,7 +1572,7 @@ private fun AppContent(
         } else if (mode == "ricevi") {
             // RICEVI
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
+                SuiteButton(onClick = {
                     val options = GmsBarcodeScannerOptions.Builder()
                         .setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
                     GmsBarcodeScanning.getClient(ctx, options).startScan()
@@ -1529,7 +1583,7 @@ private fun AppContent(
                         }
                         .addOnFailureListener { message = "Scansione QR fallita: ${it.message}" }
                 }, Modifier.weight(1f)) { Text("Inquadra QR") }
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     LanDiscovery.clearSuppression("ricerca manuale")
                     lanSearchRequested = LanDiscovery.listen(reason = "ricerca manuale")
                 }, Modifier.weight(1f), enabled = !lanSearching && !transferBusy) {
@@ -1541,7 +1595,7 @@ private fun AppContent(
                     style = MaterialTheme.typography.bodySmall)
             }
             foundPhones.forEach { phone ->
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     LanDiscovery.markConnected(phone)
                     LocalTransfer.downloadInApp(ctx, phone.url)
                 }, Modifier.fillMaxWidth(), enabled = !transferBusy) {
@@ -1556,7 +1610,7 @@ private fun AppContent(
                         "di scrittura contatti e calendario su questo telefono; senza, i file " +
                         "restano in Download/AllTheWayTransfer da importare a mano.",
                         style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { requestDataPermissions() },
+                    SuiteOutlinedButton(onClick = { requestDataPermissions() },
                         Modifier.fillMaxWidth()) {
                         Text("Concedi permessi contatti e calendario")
                     }
@@ -1577,20 +1631,20 @@ private fun AppContent(
                 })
             }
             if (!CategoryScanner.allFilesAccess()) {
-                OutlinedButton(onClick = { requestAllFilesAccess() }, Modifier.fillMaxWidth()) {
+                SuiteOutlinedButton(onClick = { requestAllFilesAccess() }, Modifier.fillMaxWidth()) {
                     Text("Accesso a tutti i file (per collocare WhatsApp al posto giusto)")
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     if (nearbyPermissionOk()) { WifiDirect.init(ctx); WifiDirect.discover() }
                 }, Modifier.weight(1f)) { Text("Cerca telefoni vicini") }
-                OutlinedButton(onClick = {
+                SuiteOutlinedButton(onClick = {
                     if (nearbyPermissionOk()) { WifiDirect.init(ctx); WifiDirect.createGroup(WifiBand.AUTO) }
                 }, Modifier.weight(1f)) { Text("Crea gruppo (mittente)") }
             }
             wifiPeers.forEach { peer ->
-                OutlinedButton(onClick = { WifiDirect.connect(peer, WifiBand.AUTO) },
+                SuiteOutlinedButton(onClick = { WifiDirect.connect(peer, WifiBand.AUTO) },
                     Modifier.fillMaxWidth()) {
                     Text("Collegati a ${peer.deviceName}")
                 }
@@ -1604,7 +1658,7 @@ private fun AppContent(
                             "usa la categoria Cavo USB: ruoli, rilevamento MTP/ADB e " +
                             "importazione per categorie sono lì, in ordine.",
                             style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { onModeChange("cavo") },
+                        SuiteOutlinedButton(onClick = { onModeChange("cavo") },
                             Modifier.fillMaxWidth()) { Text("Apri Cavo USB") }
                     }
                 }
@@ -1643,14 +1697,14 @@ private fun AppContent(
             GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExpressiveProgress(progress, progressLabel)
-                    OutlinedButton(
+                    SuiteOutlinedButton(
                         onClick = { LocalTransfer.cancelDownload(true) },
                         Modifier.fillMaxWidth()) { Text("Interrompi") }
                 }
             }
         }
         if (mode != "file") {
-            OutlinedButton(onClick = {
+            SuiteOutlinedButton(onClick = {
                 LocalTransfer.cancelDownload(true)
                 WifiDirect.disconnect(); WifiDirect.unregister(ctx); LocalHotspot.stop()
                 message = "Connessione chiusa"
@@ -1659,7 +1713,7 @@ private fun AppContent(
 
         if (installChecks.isNotEmpty()) {
             val done = installChecks.count { it.status == LocalTransfer.InstallStatus.DONE }
-            OutlinedButton(onClick = { LocalTransfer.showInstallDialog() },
+            SuiteOutlinedButton(onClick = { LocalTransfer.showInstallDialog() },
                 Modifier.fillMaxWidth()) {
                 Text("Checklist installazioni e import: $done/${installChecks.size} completati")
             }
@@ -1712,14 +1766,14 @@ private fun AppContent(
                     "sulla stessa rete Wi-Fi locale. Vuoi collegarti e avviare il trasferimento?")
             },
             confirmButton = {
-                Button(onClick = {
+                SuiteButton(onClick = {
                     LanDiscovery.markConnected(detectedPhone)
                     message = "Collegamento a ${detectedPhone.name} sulla stessa rete…"
                     LocalTransfer.downloadInApp(ctx, detectedPhone.url, useWifiDirect = false)
                 }) { Text("Collegati") }
             },
             dismissButton = {
-                TextButton(onClick = { LanDiscovery.dismiss(detectedPhone) }) { Text("Non ora") }
+                SuiteTextButton(onClick = { LanDiscovery.dismiss(detectedPhone) }) { Text("Non ora") }
             },
         )
     }
@@ -1733,19 +1787,19 @@ private fun AppContent(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Non è stato rilevato un telefono con All the Way Transfer " +
                         "sulla stessa rete Wi-Fi locale. Puoi usare una di queste alternative:")
-                    OutlinedButton(onClick = {
+                    SuiteOutlinedButton(onClick = {
                         showNoPhoneDialog = false
                         if (nearbyPermissionOk()) {
                             WifiDirect.init(ctx); WifiDirect.discover()
                             message = "Ricerca Wi-Fi Direct avviata: sull'altro telefono tocca Crea gruppo (mittente)"
                         }
                     }, Modifier.fillMaxWidth()) { Text("Usa Wi-Fi Direct") }
-                    OutlinedButton(onClick = {
+                    SuiteOutlinedButton(onClick = {
                         showNoPhoneDialog = false
                         message = "Hotspot temporaneo: sull'altro telefono tocca Invia → " +
                             "Hotspot temporaneo, poi qui inquadra prima il QR 1 e poi il QR 2"
                     }, Modifier.fillMaxWidth()) { Text("Usa hotspot temporaneo") }
-                    OutlinedButton(onClick = {
+                    SuiteOutlinedButton(onClick = {
                         showNoPhoneDialog = false
                         LanDiscovery.clearSuppression("ricerca manuale da popup")
                         lanSearchRequested = LanDiscovery.listen(reason = "ricerca manuale da popup")
@@ -1753,7 +1807,7 @@ private fun AppContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showNoPhoneDialog = false }) { Text("Chiudi") }
+                SuiteTextButton(onClick = { showNoPhoneDialog = false }) { Text("Chiudi") }
             },
         )
     }
@@ -1780,7 +1834,7 @@ private fun AppContent(
                             Text("$icon ${check.name}", fontWeight = FontWeight.Bold)
                             Text(check.detail, style = MaterialTheme.typography.bodySmall)
                             if (check.actionLabel != null && check.actionPackage != null) {
-                                Button(
+                                SuiteButton(
                                     onClick = {
                                         LocalTransfer.installSplitManually(check.actionPackage)
                                     },
@@ -1797,7 +1851,7 @@ private fun AppContent(
                 }
             },
             confirmButton = {
-                Button(onClick = { LocalTransfer.dismissInstallDialog() }) { Text("Chiudi") }
+                SuiteButton(onClick = { LocalTransfer.dismissInstallDialog() }) { Text("Chiudi") }
             },
         )
     }

@@ -84,7 +84,8 @@ import kotlin.math.sin
 @Composable
 private fun SuiteCard(content: @Composable () -> Unit) {
     Card(
-        Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
+        // SuiteMotion: espansione a molla del contenuto.
+        Modifier.fillMaxWidth().suiteExpand(), shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() } }
 }
@@ -97,6 +98,8 @@ fun AppearanceScreen(
     palette: AppPalette, onPalette: (AppPalette) -> Unit,
     animated: Boolean, onAnimated: (Boolean) -> Unit,
     glassIntensity: Float, onGlassIntensity: (Float) -> Unit,
+    motionEnabled: Boolean, onMotionEnabled: (Boolean) -> Unit,
+    motionStyle: MotionStyle, onMotionStyle: (MotionStyle) -> Unit,
     onBack: () -> Unit, onMessage: (String) -> Unit,
 ) {
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
@@ -111,7 +114,7 @@ fun AppearanceScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            SuiteIconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro",
                     tint = MaterialTheme.colorScheme.onSurface)
             }
@@ -135,7 +138,7 @@ fun AppearanceScreen(
                             else MaterialTheme.colorScheme.outlineVariant,
                             RoundedCornerShape(20.dp),
                         )
-                        .clickable { onBackground(style) }
+                        .suiteClickable { onBackground(style) }
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -179,10 +182,48 @@ fun AppearanceScreen(
             }
         }
         SuiteCard {
+            Text("Animazioni interfaccia", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Movimento a molla SuiteMotion",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        "Pulsanti, categorie e schermate. Mai sulle righe " +
+                            "delle liste o sul progresso: sfondo e " +
+                            "transizioni si fermano durante il trasferimento.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = motionEnabled,
+                    onCheckedChange = onMotionEnabled,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MotionStyle.entries.forEach { style ->
+                    SuiteFilterChip(
+                        selected = motionStyle == style,
+                        onClick = { onMotionStyle(style) },
+                        label = { Text(style.label, maxLines = 1, softWrap = false) },
+                        modifier = Modifier.weight(1f),
+                        enabled = motionEnabled,
+                    )
+                }
+            }
+            Text(
+                motionStyle.desc,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        SuiteCard {
             Text("Tema", style = MaterialTheme.typography.titleLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ThemeMode.entries.forEach { mode ->
-                    FilterChip(
+                    SuiteFilterChip(
                         selected = themeMode == mode,
                         onClick = { onThemeMode(mode) },
                         label = { Text(mode.label, maxLines = 1, softWrap = false) },
@@ -200,7 +241,7 @@ fun AppearanceScreen(
             AppPalette.entries.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach { entry ->
-                        FilterChip(
+                        SuiteFilterChip(
                             selected = palette == entry,
                             onClick = { onPalette(entry) },
                             label = { Text(entry.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
@@ -258,7 +299,7 @@ private fun SuiteAppsCard(onMessage: (String) -> Unit) {
                     )
                 }
                 if (installed[app.pkg] == true) {
-                    Button(onClick = {
+                    SuiteButton(onClick = {
                         val intent = ctx.packageManager.getLaunchIntentForPackage(app.pkg)
                         if (intent != null) {
                             AppLog.info("Suite", "Apro ${app.name}")
@@ -316,7 +357,7 @@ private fun LogCard(onMessage: (String) -> Unit) {
     SuiteCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Log tecnico", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = {
+            SuiteOutlinedButton(onClick = {
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("All the Way Transfer log", logText))
                 onMessage("Log copiato")
@@ -334,7 +375,7 @@ private fun LogCard(onMessage: (String) -> Unit) {
             )
         }
         if (logText.isNotEmpty()) {
-            OutlinedButton(onClick = { AppLog.clear() }) {
+            SuiteOutlinedButton(onClick = { AppLog.clear() }) {
                 Text("Svuota log", maxLines = 1, softWrap = false)
             }
         }

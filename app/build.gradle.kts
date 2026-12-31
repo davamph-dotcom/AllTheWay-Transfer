@@ -20,8 +20,8 @@ android {
         applicationId = "com.davide.allthewaytransfer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.10.5"
+        versionCode = 24
+        versionName = "1.11.1"
     }
     signingConfigs {
         create("stable") {
@@ -55,6 +55,7 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
