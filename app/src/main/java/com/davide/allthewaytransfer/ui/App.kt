@@ -45,6 +45,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,6 +115,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -131,6 +136,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -397,7 +403,11 @@ private fun ShizukuDisclaimerCard(ctx: Context, message: (String) -> Unit) {
 /** Sezione Blocco pubblicità: AdBlock integrato VPN locale DNS portato da
  *  GuidedDebloat, con filtri configurabili e alternative AdAway/DNS privato. */
 @Composable
-private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (String) -> Unit) {
+private fun AdBlockSection(
+    ctx: Context, transferRunning: Boolean,
+    customDomainState: MutableState<String>,
+    message: (String) -> Unit,
+) {
     val vpnRunning by AdBlockVpnService.running.collectAsState()
     val blocked by AdBlockVpnService.blockedCount.collectAsState()
     val vpnLauncher = rememberLauncherForActivityResult(
@@ -412,7 +422,7 @@ private fun AdBlockSection(ctx: Context, transferRunning: Boolean, message: (Str
     var blockTracking by remember { mutableStateOf(AdBlockFilters.blockTracking(ctx)) }
     var customBlocked by remember { mutableStateOf(AdBlockFilters.customBlocked(ctx)) }
     var customAllowed by remember { mutableStateOf(AdBlockFilters.customAllowed(ctx)) }
-    var customDomain by remember { mutableStateOf("") }
+    var customDomain by customDomainState
 
     GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -718,6 +728,106 @@ private fun UsefulThingsCard(ctx: Context, message: (String) -> Unit) {
     }
 }
 
+
+/**
+ * Sezioni v1.12.0 (piano UI suite, una app alla volta, come
+ * CasaLibera/SuiteLibera/VoceLibera/VideoLibera/AudioLibera/
+ * FotoLibera/KaraokeLibera/TrascriviLibera/GuidedDebloat): menu
+ * "Cosa vuoi fare?" in testa con stato sempre visibile e una
+ * sezione alla volta. Invia e Ricevi riuniscono le sezioni
+ * esistenti Passaggio completo, Trasferimento file e Cavo USB
+ * come sotto-sezioni; Utility è la sezione esistente (AdBlock e
+ * cose utili). Aspetto resta sull'ingranaggio flottante. Nessuna
+ * funzione rimossa: la vecchia Home era solo navigazione, ora è
+ * il menu in testa. La modalità codifica sezione+sotto-sezione
+ * ("invia", "invia-file", "invia-cavo", "ricevi", "ricevi-file",
+ * "ricevi-cavo", "utility") così Indietro, Aspetto e stato in
+ * memoria restano coerenti cambiando sezione.
+ */
+internal enum class TransferSection(val label: String) {
+    INVIA("Invia"), RICEVI("Ricevi"), UTILITY("Utility"),
+}
+
+/** Sezione principale: prima schermata e destinazione di Indietro. */
+internal fun transferPrimarySection(): TransferSection = TransferSection.INVIA
+
+/** Descrizione breve della sezione aperta, sotto "Cosa vuoi fare?". */
+internal fun transferSectionHint(section: TransferSection): String =
+    when (section) {
+        TransferSection.INVIA -> "Invia: passaggio completo telefono → " +
+            "telefono, solo i file che scegli, o cavo USB. Senza cloud."
+        TransferSection.RICEVI -> "Ricevi: passaggio completo, file " +
+            "scelti dal mittente, o importazione via cavo USB. " +
+            "Contatti e calendario si importano da soli."
+        TransferSection.UTILITY -> "Utility: blocco pubblicità, " +
+            "AdAway, DNS privato e cose utili, in ordine."
+    }
+
+/** Sezione di una modalità (valori vecchi inclusi). */
+internal fun transferSectionForMode(mode: String): TransferSection =
+    when {
+        mode.startsWith("ricevi") || mode == "cavo" -> TransferSection.RICEVI
+        mode == "utility" || mode == "adblock" -> TransferSection.UTILITY
+        else -> TransferSection.INVIA
+    }
+
+/** Sotto-sezione di una modalità: passaggio, file, cavo o utility. */
+internal fun transferSubForMode(mode: String): String =
+    when {
+        mode.endsWith("-file") || mode == "file" -> "file"
+        mode.endsWith("-cavo") || mode == "cavo" -> "cavo"
+        mode == "utility" || mode == "adblock" -> "utility"
+        else -> "passaggio"
+    }
+
+/** Normalizza modalità salvate dalle versioni precedenti. */
+internal fun transferNormalizeMode(mode: String): String = when (mode) {
+    "invia", "invia-file", "invia-cavo",
+    "ricevi", "ricevi-file", "ricevi-cavo", "utility" -> mode
+    "file" -> "invia-file"
+    "cavo" -> "ricevi-cavo"
+    "adblock" -> "utility"
+    else -> "invia" // "home" e valori sconosciuti: azione principale
+}
+
+/** Modalità per sezione+sotto-sezione (Utility non ha sotto-sezioni). */
+internal fun transferModeFor(section: TransferSection, sub: String): String =
+    when (section) {
+        TransferSection.UTILITY -> "utility"
+        TransferSection.INVIA -> when (sub) {
+            "file" -> "invia-file"; "cavo" -> "invia-cavo"; else -> "invia"
+        }
+        TransferSection.RICEVI -> when (sub) {
+            "file" -> "ricevi-file"; "cavo" -> "ricevi-cavo"; else -> "ricevi"
+        }
+    }
+
+/**
+ * Destinazione di Indietro, o null per chiedere conferma uscita:
+ * sotto-sezione torna al passaggio della sua sezione, sezione non
+ * principale torna a Invia, Invia/passaggio chiede uscita.
+ */
+internal fun transferBackMode(mode: String): String? =
+    when (transferNormalizeMode(mode)) {
+        "invia" -> null
+        "invia-file", "invia-cavo" -> "invia"
+        "ricevi-file", "ricevi-cavo" -> "ricevi"
+        else -> "invia" // ricevi, utility
+    }
+
+/** Attività corrente per la riga di stato in testa (pura, testata). */
+internal fun transferActivityLabel(
+    transferRunning: Boolean, progressPercent: Int,
+    usbRunning: Boolean, sessionOpen: Boolean,
+    adBlockRunning: Boolean,
+): String = when {
+    transferRunning -> "● Trasferimento in corso · $progressPercent%"
+    usbRunning -> "● Importazione via cavo USB in corso"
+    sessionOpen -> "● Collegato: sessione aperta"
+    adBlockRunning -> "Pronto · AdBlock attivo"
+    else -> "Pronto"
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun App() {
@@ -761,7 +871,11 @@ fun App() {
     }
     // Suite v1.8: Aspetto fuori dalla navigazione, ingranaggio flottante
     // basso destra come TrascriviLibera/GuidedDebloat. Ricorda la modalità.
-    var mode by rememberSaveable { mutableStateOf("home") }
+    var modeState by rememberSaveable(key = "transfer_mode_v112") {
+        mutableStateOf("invia") }
+    // Valori salvati pre-v1.12.0 (home/file/cavo/adblock) normalizzati.
+    val mode = transferNormalizeMode(modeState)
+    fun setMode(value: String) { modeState = transferNormalizeMode(value) }
     var showAppearance by rememberSaveable { mutableStateOf(false) }
     // Pannello rapido (v1.11.2): pressione lunga sull'ingranaggio.
     var showQuickPanel by remember { mutableStateOf(false) }
@@ -771,17 +885,23 @@ fun App() {
         quickHintSeen = true
         appearancePrefs.edit().putBoolean(QuickPanelLogic.HINT_KEY, true).apply()
     }
-    var appearanceFrom by rememberSaveable { mutableStateOf("home") }
+    var appearanceFromState by rememberSaveable { mutableStateOf("invia") }
+    val appearanceFrom = transferNormalizeMode(appearanceFromState)
     var showExit by remember { mutableStateOf(false) }
     var suiteMessage by remember { mutableStateOf<String?>(null) }
     val transferRunning by LocalTransfer.running.collectAsState()
     val usbRunning by UsbTransfer.running.collectAsState()
-    val modeNames = mapOf("home" to "Home", "invia" to "Passaggio completo · Invia",
-        "ricevi" to "Passaggio completo · Ricevi", "file" to "Trasferimento file",
-        "cavo" to "Cavo USB", "utility" to "Utility", "adblock" to "Utility")
+    val modeNames = mapOf(
+        "invia" to "Invia · Passaggio completo",
+        "invia-file" to "Invia · Trasferimento file",
+        "invia-cavo" to "Invia · Cavo USB",
+        "ricevi" to "Ricevi · Passaggio completo",
+        "ricevi-file" to "Ricevi · Trasferimento file",
+        "ricevi-cavo" to "Ricevi · Cavo USB",
+        "utility" to "Utility")
     val fileOpenRequests by FileTransferInbox.openRequests.collectAsState()
     LaunchedEffect(fileOpenRequests) {
-        if (fileOpenRequests > 0) { showAppearance = false; mode = "file" }
+        if (fileOpenRequests > 0) { showAppearance = false; setMode("invia-file") }
     }
 
     AllTheWayTransferTheme(background = background, themeMode = themeMode,
@@ -797,8 +917,9 @@ fun App() {
             }
         }
         // Gesture/tasto Indietro coerente con la suite: Aspetto torna alla
-        // modalità di partenza; Ricevi/AdBlock tornano a Invia; da Invia
-        // chiede conferma uscita, con avviso se un trasferimento è in corso.
+        // sezione di partenza; sotto-sezione torna al passaggio della sua
+        // sezione; sezione non principale torna a Invia; da Invia chiede
+        // conferma uscita, con avviso se un trasferimento è in corso.
         BackHandler {
             when {
                 // Indietro chiude solo il pannello rapido, sezione intatta.
@@ -806,13 +927,15 @@ fun App() {
                 showExit -> { AppLog.info("Back", "Chiudo conferma uscita"); showExit = false }
                 showAppearance -> {
                     AppLog.info("Back", "Aspetto -> ${modeNames[appearanceFrom]}")
-                    showAppearance = false; mode = appearanceFrom
+                    showAppearance = false; setMode(appearanceFrom)
                 }
-                mode != "home" -> {
-                    AppLog.info("Back", "${modeNames[mode]} -> Home"); mode = "home"
+                transferBackMode(mode) != null -> {
+                    val target = transferBackMode(mode)!!
+                    AppLog.info("Back", "${modeNames[mode]} -> ${modeNames[target]}")
+                    setMode(target)
                 }
                 else -> {
-                    AppLog.info("Back", "Da Home: chiedo conferma uscita (trasferimento=$transferRunning)")
+                    AppLog.info("Back", "Da Invia: chiedo conferma uscita (trasferimento=$transferRunning)")
                     showExit = true
                 }
             }
@@ -891,8 +1014,9 @@ fun App() {
             ) {
             SuiteScreenTransition(
                 screenKey = if (showAppearance) 99 else when (mode) {
-                    "invia" -> 1; "ricevi" -> 2; "file" -> 3
-                    "cavo" -> 4; "utility", "adblock" -> 5; else -> 0
+                    "invia" -> 10; "invia-file" -> 11; "invia-cavo" -> 12
+                    "ricevi" -> 20; "ricevi-file" -> 21; "ricevi-cavo" -> 22
+                    else -> 30
                 },
             ) {
             if (showAppearance) {
@@ -937,14 +1061,14 @@ fun App() {
                     },
                     onBack = {
                         AppLog.info("Back", "Aspetto chiuso con Indietro -> ${modeNames[appearanceFrom]}")
-                        showAppearance = false; mode = appearanceFrom
+                        showAppearance = false; setMode(appearanceFrom)
                     },
                     onMessage = { suiteMessage = it },
                 )
             } else {
                 AppContent(mode = mode, onModeChange = {
                     if (it != mode) AppLog.info("Nav", "${modeNames[mode]} -> ${modeNames[it]}")
-                    mode = it
+                    setMode(it)
                 }, suiteMessage = suiteMessage)
             }
             }
@@ -978,7 +1102,7 @@ fun App() {
                             interactionSource = gearInteraction,
                             indication = ripple(),
                             onClick = {
-                                appearanceFrom = mode; showAppearance = true
+                                appearanceFromState = mode; showAppearance = true
                                 AppLog.info("Aspetto", "Aperto da ingranaggio (da ${modeNames[mode]})")
                             },
                             onLongClick = {
@@ -1056,7 +1180,7 @@ fun App() {
                 },
                 onOpenAppearance = {
                     showQuickPanel = false
-                    appearanceFrom = mode; showAppearance = true
+                    appearanceFromState = mode; showAppearance = true
                 },
                 onDismiss = { showQuickPanel = false },
             )
@@ -1065,6 +1189,7 @@ fun App() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppContent(
     mode: String, onModeChange: (String) -> Unit,
@@ -1222,70 +1347,191 @@ private fun AppContent(
     val selectedFiles = selectedCategories.flatMap { it.files }
     val selectedBytes = selectedCategories.sumOf { it.totalBytes }
 
-    // Contenuto sempre sotto la status bar e sopra la navigation bar, su
-    // qualsiasi telefono (notch, punch-hole, gesture): lo sfondo vetro resta
-    // edge-to-edge dietro, titolo/testi/pulsanti mai sotto la system UI.
+    // Sezione/sotto-sezione v1.12.0 dalla modalità; stato in memoria
+    // cambiando sezione: scroll per modalità, ruolo file e dominio
+    // personalizzato AdBlock vivono qui nella radice, mai azzerati
+    // dal cambio sezione. Categorie/selezione sono già qui sopra.
+    val section = transferSectionForMode(mode)
+    val sub = transferSubForMode(mode)
+    val adBlockRunning by AdBlockVpnService.running.collectAsState()
+    val fileRoleState = rememberSaveable(key = "file_role") {
+        mutableStateOf("invia") }
+    val customDomainState = rememberSaveable(key = "utility_custom_domain") {
+        mutableStateOf("") }
+    val inviaScroll = rememberScrollState()
+    val inviaFileScroll = rememberScrollState()
+    val inviaCavoScroll = rememberScrollState()
+    val riceviScroll = rememberScrollState()
+    val riceviFileScroll = rememberScrollState()
+    val riceviCavoScroll = rememberScrollState()
+    val utilityScroll = rememberScrollState()
+    val contentScroll = when (mode) {
+        "invia-file" -> inviaFileScroll
+        "invia-cavo" -> inviaCavoScroll
+        "ricevi" -> riceviScroll
+        "ricevi-file" -> riceviFileScroll
+        "ricevi-cavo" -> riceviCavoScroll
+        "utility" -> utilityScroll
+        else -> inviaScroll
+    }
+    // Ruolo file e sezione sempre d'accordo: aprendo File da Invia o
+    // Ricevi il ruolo segue la sezione; il selettore Invia/Ricevi
+    // dentro Trasferimento file sposta anche la sezione in testa.
+    LaunchedEffect(section, sub) {
+        if (sub == "file") {
+            val wanted = if (section == TransferSection.RICEVI) "ricevi" else "invia"
+            if (fileRoleState.value != wanted) fileRoleState.value = wanted
+        }
+    }
+    LaunchedEffect(fileRoleState.value, sub) {
+        if (sub == "file") {
+            val wantedSection = if (fileRoleState.value == "ricevi")
+                TransferSection.RICEVI else TransferSection.INVIA
+            if (wantedSection != section)
+                onModeChange(transferModeFor(wantedSection, "file"))
+        }
+    }
+
+    // Intestazione fissa v1.12.0 (piano UI suite): titolo, stato
+    // sempre visibile e menu "Cosa vuoi fare?" con una sezione alla
+    // volta. Contenuto sotto la status bar e sopra la navigation
+    // bar su qualsiasi telefono (notch, punch-hole, gesture); lo
+    // sfondo vetro resta edge-to-edge dietro, ingranaggio sollevato
+    // sopra gli insets, ultimo contenuto raggiungibile.
     val systemInsets = WindowInsets.systemBars
         .union(WindowInsets.displayCutout).asPaddingValues()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
-            PaddingValues(
-                start = 16.dp, end = 16.dp,
-                top = systemInsets.calculateTopPadding() + 12.dp,
-                // Padding inferiore ampio: l'ultimo contenuto non finisce
-                // sotto l'ingranaggio flottante ne compenetrato col fondo.
-                bottom = systemInsets.calculateBottomPadding() + 108.dp,
-            )
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Text("All the Way Transfer", style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-            Text(when (mode) {
-                    "file" -> "Solo i file che scegli, senza passaggio completo."
-                    "cavo" -> "Importazione via cavo USB OTG e turbo Wi-Fi + cavo."
-                    "utility", "adblock" -> "AdBlock e cose utili, in ordine."
-                    "invia", "ricevi" -> "Passaggio completo telefono → telefono, senza cloud."
-                    else -> "Scegli cosa vuoi fare: passaggio completo, file, cavo o utility."
-                },
-                style = MaterialTheme.typography.bodySmall)
-        }
-        suiteMessage?.let { Text(it, fontWeight = FontWeight.Bold) }
-        message?.let { Text(it, fontWeight = FontWeight.Bold) }
-
-        // Categorie principali ordinate: niente più tutto in un'unica pagina.
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow
+                    .copy(alpha = 0.92f))
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val categories = listOf(
-                Triple("home", "Home", Icons.Filled.Home),
-                Triple("invia", "Passaggio completo", Icons.Filled.Upload),
-                Triple("file", "Trasferimento file", Icons.Filled.Folder),
-                Triple("cavo", "Cavo USB", Icons.Filled.Usb),
-                Triple("utility", "Utility", Icons.Filled.Build),
-            )
-            categories.forEach { (id, label, icon) ->
-                val selectedCategory = mode == id || (id == "invia" && mode == "ricevi") ||
-                    (id == "utility" && mode == "adblock")
-                if (selectedCategory) {
-                    SuiteButton(onClick = { onModeChange(id) }) {
-                        Icon(icon, label, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text(label, maxLines = 1, softWrap = false)
-                    }
-                } else {
-                    SuiteOutlinedButton(onClick = { onModeChange(id) }) {
-                        Icon(icon, label, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text(label, maxLines = 1, softWrap = false)
+            Text("All the Way Transfer",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis)
+            // Stato sempre visibile in testa: attività, collegamento,
+            // selezione e AdBlock, qualunque sezione sia aperta.
+            Text(
+                transferActivityLabel(
+                    transferRunning = transferRunning,
+                    progressPercent = (progress * 100).toInt(),
+                    usbRunning = usbRunningGlobal,
+                    sessionOpen = LocalTransfer.sessionOpen,
+                    adBlockRunning = adBlockRunning,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis)
+            Text(
+                (linkStatus?.let { "$it · " } ?: "") +
+                    "${selectedFiles.size} elementi selezionati · " +
+                    LocalTransfer.formatSize(selectedBytes) +
+                    " · AdBlock " + if (adBlockRunning) "attivo" else "spento",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Cosa vuoi fare?",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1, softWrap = false)
+            // Chip interi in FlowRow: a carattere grande vanno a capo
+            // interi, etichette mai spezzate a metà parola.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TransferSection.entries.forEach { sec ->
+                    SuiteFilterChip(
+                        selected = section == sec,
+                        onClick = {
+                            // Stessa sotto-sezione nell'altra direzione
+                            // (File/Cavo restano File/Cavo); da Utility
+                            // si riparte dal passaggio completo.
+                            onModeChange(transferModeFor(sec,
+                                if (section == TransferSection.UTILITY)
+                                    "passaggio" else sub))
+                        },
+                        leadingIcon = {
+                            Icon(
+                                when (sec) {
+                                    TransferSection.INVIA -> Icons.Filled.Upload
+                                    TransferSection.RICEVI -> Icons.Filled.Download
+                                    TransferSection.UTILITY -> Icons.Filled.Build
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        label = {
+                            Text(sec.label, maxLines = 1, softWrap = false)
+                        },
+                    )
+                }
+            }
+            Text(transferSectionHint(section),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (section != TransferSection.UTILITY) {
+                // Sotto-sezioni esistenti, una alla volta; etichette
+                // intere, a capo intere a carattere grande.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        Triple("passaggio", "Passaggio completo", Icons.Filled.Home),
+                        Triple("file", "Trasferimento file", Icons.Filled.Folder),
+                        Triple("cavo", "Cavo USB", Icons.Filled.Usb),
+                    ).forEach { (id, label, icon) ->
+                        if (sub == id) {
+                            SuiteButton(onClick = {
+                                onModeChange(transferModeFor(section, id))
+                            }) {
+                                Icon(icon, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(label, maxLines = 1, softWrap = false)
+                            }
+                        } else {
+                            SuiteOutlinedButton(onClick = {
+                                onModeChange(transferModeFor(section, id))
+                            }) {
+                                Icon(icon, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(label, maxLines = 1, softWrap = false)
+                            }
+                        }
                     }
                 }
             }
         }
+        Column(
+            Modifier.weight(1f).fillMaxWidth()
+                .verticalScroll(contentScroll).padding(
+                    PaddingValues(
+                        start = 16.dp, end = 16.dp, top = 12.dp,
+                        // Padding inferiore ampio: l'ultimo contenuto
+                        // non finisce sotto l'ingranaggio flottante né
+                        // compenetrato con la navbar di sistema.
+                        bottom = systemInsets.calculateBottomPadding() + 108.dp,
+                    )
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+        suiteMessage?.let { Text(it, fontWeight = FontWeight.Bold) }
+        message?.let { Text(it, fontWeight = FontWeight.Bold) }
+
         // Collegamento Wi-Fi attivo: il cavo si può aggiungere senza
         // interrompere la sessione. Il pulsante apre la sezione autonoma
         // Cavo USB e avvia subito la ricerca/importazione turbo.
-        if (transferBusy && mode != "cavo") {
+        if (transferBusy && sub != "cavo") {
             val usbDevice = cableDevicesGlobal.firstOrNull()
             GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1314,7 +1560,7 @@ private fun AppContent(
                         }, style = MaterialTheme.typography.bodySmall)
                     }
                     SuiteButton(onClick = {
-                        onModeChange("cavo")
+                        onModeChange(transferModeFor(section, "cavo"))
                         UsbTransfer.refreshDevices(ctx)
                         if (!usbRunningGlobal) UsbTransfer.importFromFirstDevice(ctx)
                     }, Modifier.fillMaxWidth(), enabled = !usbRunningGlobal) {
@@ -1326,57 +1572,8 @@ private fun AppContent(
                 }
             }
         }
-        if (mode == "home") {
-            listOf(
-                Triple("invia", "Passaggio completo",
-                    "Tutto il telefono: foto, video, app, contatti, WhatsApp e altro, preselezionato per categorie."),
-                Triple("file", "Trasferimento file",
-                    "Solo file, cartelle, media, documenti o APK scelti da te. Anche da Condividi di altre app."),
-                Triple("cavo", "Cavo USB",
-                    "Importazione OTG dal vecchio telefono e turbo Wi-Fi + cavo senza duplicati."),
-                Triple("utility", "Utility",
-                    "Blocco pubblicità, AdAway, DNS privato e cose utili."),
-            ).forEach { (id, title, description) ->
-                GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold)
-                        Text(description, style = MaterialTheme.typography.bodySmall)
-                        SuiteButton(onClick = { onModeChange(id) }, Modifier.fillMaxWidth()) {
-                            Text("Apri $title")
-                        }
-                    }
-                }
-            }
-        }
-        if (mode == "invia" || mode == "ricevi") {
-            GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp)) {
-                Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val modes = listOf(
-                        Triple("invia", "Invia", Icons.Filled.Upload),
-                        Triple("ricevi", "Ricevi", Icons.Filled.Download),
-                    )
-                    modes.forEach { (id, label, icon) ->
-                        if (mode == id) {
-                            SuiteButton(onClick = { onModeChange(id) },
-                                Modifier.weight(1f).height(56.dp)) {
-                                Icon(icon, label, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp)); Text(label, maxLines = 1, softWrap = false)
-                            }
-                        } else {
-                            SuiteOutlinedButton(onClick = { onModeChange(id) },
-                                Modifier.weight(1f).height(56.dp)) {
-                                Icon(icon, label, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp)); Text(label, maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
-                }
-            }
-        }
         // Avviso interferenza: AdBlock attivo mentre si prepara/fa un trasferimento.
-        val adBlockRunning by AdBlockVpnService.running.collectAsState()
-        if (adBlockRunning && mode != "utility" && mode != "adblock") {
+        if (adBlockRunning && section != TransferSection.UTILITY) {
             GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("AdBlock attivo", fontWeight = FontWeight.Bold)
@@ -1396,7 +1593,7 @@ private fun AppContent(
 
         // Cavo USB / turbo: categoria dedicata. Un trasferimento Wi-Fi in
         // corso continua mentre importi via cavo (turbo senza duplicati).
-        if (mode == "cavo") {
+        if (sub == "cavo") {
             val usbStatus by UsbTransfer.status.collectAsState()
             val usbDevices by UsbTransfer.devicesLabel.collectAsState()
             val cableDevices by UsbTransfer.cableDevices.collectAsState()
@@ -1733,8 +1930,9 @@ private fun AppContent(
                     Text("Collegati a ${peer.deviceName}")
                 }
             }
-        } else if (mode == "file") {
-            FileTransferSection(onMessage = { message = it }) {
+        } else if (sub == "file") {
+            FileTransferSection(onMessage = { message = it },
+                roleState = fileRoleState) {
                 GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Via cavo USB", fontWeight = FontWeight.Bold)
@@ -1742,13 +1940,14 @@ private fun AppContent(
                             "usa la categoria Cavo USB: ruoli, rilevamento MTP/ADB e " +
                             "importazione per categorie sono lì, in ordine.",
                             style = MaterialTheme.typography.bodySmall)
-                        SuiteOutlinedButton(onClick = { onModeChange("cavo") },
-                            Modifier.fillMaxWidth()) { Text("Apri Cavo USB") }
+                        SuiteOutlinedButton(onClick = {
+                            onModeChange(transferModeFor(section, "cavo"))
+                        }, Modifier.fillMaxWidth()) { Text("Apri Cavo USB") }
                     }
                 }
             }
-        } else if (mode == "utility" || mode == "adblock") {
-            AdBlockSection(ctx, transferRunning) { message = it }
+        } else if (section == TransferSection.UTILITY) {
+            AdBlockSection(ctx, transferRunning, customDomainState) { message = it }
             UsefulThingsCard(ctx) { message = it }
         }
 
@@ -1770,7 +1969,7 @@ private fun AppContent(
             }
         }
 
-        if (mode != "file") {
+        if (sub != "file") {
             linkStatus?.let { Text("Modalità collegamento: $it", fontWeight = FontWeight.Bold) }
             hotspotStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             wifiStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -1787,7 +1986,7 @@ private fun AppContent(
                 }
             }
         }
-        if (mode != "file") {
+        if (sub != "file") {
             SuiteOutlinedButton(onClick = {
                 LocalTransfer.cancelDownload(true)
                 WifiDirect.disconnect(); WifiDirect.unregister(ctx); LocalHotspot.stop()
@@ -1829,8 +2028,9 @@ private fun AppContent(
                 }
             }
         }
-        if (mode != "file") transferLog.takeLast(8).forEach {
+        if (sub != "file") transferLog.takeLast(8).forEach {
             Text(it, style = MaterialTheme.typography.bodySmall)
+        }
         }
     }
 
@@ -1839,7 +2039,7 @@ private fun AppContent(
         phone.url != transferUrl &&
             phone.identityKeys.none { it in suppressedPhones }
     }
-    if (detectedPhone != null && (mode == "ricevi" || mode == "file") && !transferBusy) {
+    if (detectedPhone != null && (mode == "ricevi" || sub == "file") && !transferBusy) {
         AlertDialog(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             shape = RoundedCornerShape(32.dp),

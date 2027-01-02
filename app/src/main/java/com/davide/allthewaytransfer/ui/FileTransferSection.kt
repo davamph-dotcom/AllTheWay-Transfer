@@ -314,11 +314,15 @@ private fun wifiPeerStatusLabel(peer: WifiP2pDevice): String = when (peer.status
 @Composable
 fun FileTransferSection(
     onMessage: (String) -> Unit,
+    // Ruolo sollevato nella radice (v1.12.0): cambiare sezione
+    // Invia/Ricevi/Utility non lo azzera, e il selettore qui sotto
+    // resta d'accordo con la sezione in testa.
+    roleState: androidx.compose.runtime.MutableState<String>,
     cableContent: @Composable () -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var role by remember { mutableStateOf("invia") }
+    var role by roleState
     var busyPicking by remember { mutableStateOf(false) }
     var pickerError by remember { mutableStateOf<String?>(null) }
     var showApps by remember { mutableStateOf(false) }
